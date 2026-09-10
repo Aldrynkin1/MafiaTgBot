@@ -1,31 +1,35 @@
 from functools import wraps
 import datetime
+import os
+import inspect
 
-LOG_LVL_LIST = ["INFO", "DEBUG", "WARNING", "ERROR"]
+LOG_LVL_LIST = ["INFO", "DEBUG", "ERROR"]
 
-def logger(level="INFO"):
+def log_system(level):
     if level not in LOG_LVL_LIST:
         level = "INFO"
-    def wrapper(func):
+    def first_wrapper(func):
         @wraps(func)
-        def wrapper(*args, **kwargs):
-            current_time = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        def second_wrapper(*args, **kwargs):
+            def_file = os.path.basename(inspect.getfile(func))
+            
+            caller_frame = inspect.stack()[1]
+            call_file = os.path.basename(caller_frame.filename)
+
+            print(f'[DEBUG]: func {func.__name__} in {def_file} was called in {call_file} at {datetime.datetime.now()}')
             if level in ["DEBUG", "INFO"]:
-                print(f"[{level}] [{current_time}] Вызов '{func.__name__}' с аргументами: args={args}, kwargs={kwargs}")
-            start_time = datetime.datetime.now()
+                print(f'[{level}]: call "{func.__name__}" with args: {args}, kwargs: {kwargs}')
             try:
-                result = func(*args, **kwargs)
-                end_time = datetime.datetime.now()
-                execution_time = end_time - start_time
-                
+                res = func(*args, **kwargs)
                 if level in ["DEBUG", "INFO"]:
-                    print(f"[INFO] '{func.__name__}' sucsessed for {execution_time:.4f} sec. Result: {result}, {current_time}")
-                return result
-                
-            except Exception as e:
-                error_time = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-                print(f"[ERROR] in func '{func.__name__}' at {error_time} \nError: {e} ")
-                raise e 
-                
-        return wrapper
-    return wrapper
+                    print(f"[INFO] '{func.__name__}' was successful")
+                return res
+            except Exception as error:
+                print(
+                    f"[ERROR]: function '{func.__name__}' defined in {def_file} "
+                    f"failed when called in {call_file}. Error: {error}"
+                )
+                raise error
+
+        return second_wrapper
+    return first_wrapper
