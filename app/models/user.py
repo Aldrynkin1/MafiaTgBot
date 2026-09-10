@@ -1,7 +1,11 @@
-from sqlalchemy import String, Boolean, BigInteger
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy import String, Boolean, BigInteger, ForeignKey
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+from typing import Optional, TYPE_CHECKING
 
 from app.core.database import Base
+
+if TYPE_CHECKING:
+    from app.models.game_room import GameRoom
 
 class User(Base):
     __tablename__ = "users"
@@ -15,3 +19,6 @@ class User(Base):
     banned: Mapped[bool] = mapped_column(Boolean, default=False)
     is_voted: Mapped[bool] = mapped_column(Boolean, default=False)
     is_admin: Mapped[bool] = mapped_column(Boolean, default=False)
+
+    room_id: Mapped[Optional[int]] = mapped_column(ForeignKey('game_rooms.id'), nullable=True)
+    room: Mapped["GameRoom"] = relationship(back_populates='players')
