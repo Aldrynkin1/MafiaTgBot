@@ -49,4 +49,34 @@ class AbstractRoomRepository:
 
         return None
 
-    
+    async def get_room_by_id(self, room_id: int) -> GameRoom | None:
+        get_room = select(GameRoom).where(GameRoom.id == room_id)
+        room_res = await self.db.execute(get_room)
+        room = room_res.scalar_one_or_none()
+
+        if room is not None:
+            return room
+
+        return None
+
+    async def get_room_by_name(self, room_name: str) -> GameRoom | None:
+        get_room = select(GameRoom).where(GameRoom.name == room_name)
+        room_res = await self.db.execute(get_room)
+        room = room_res.scalar_one_or_none()
+
+        if room is not None:
+            return room
+
+        return None
+
+    async def kick_user_from_room(self, user: User, room: GameRoom) -> List[User] | None:
+        get_room = select(GameRoom).where(GameRoom.id == room.id)
+        room_res = await self.db.execute(get_room)
+        this_room = room_res.scalar_one_or_none()
+        if this_room is not None:
+            this_room.players.remove(user)
+            await self.db.commit()
+            await self.db.refresh(this_room)
+            return this_room.players
+        else:
+            return None
