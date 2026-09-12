@@ -1,0 +1,22 @@
+cmake_minimum_required(VERSION 3.15)
+project(mafia_engine CXX)
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+list(APPEND CMAKE_PREFIX_PATH "/opt/homebrew" "$ENV{HOME}/vcpkg/installed/arm64-osx")
+
+find_package(Python COMPONENTS Interpreter Development.Module REQUIRED)
+
+find_package(pybind11 REQUIRED)
+
+pybind11_add_module(mafia_engine 
+    src/MafiaLogic.cpp
+    src/MafiaLogicPyBind.cpp
+)
+
+target_include_directories(mafia_engine PRIVATE include)
+
+add_custom_command(TARGET mafia_engine POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy $<TARGET_FILE:mafia_engine> "${CMAKE_CURRENT_SOURCE_DIR}/../app/"
+)
