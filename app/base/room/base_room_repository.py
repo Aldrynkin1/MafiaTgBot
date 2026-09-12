@@ -7,6 +7,7 @@ from aiogram.exceptions import TelegramAPIError
 from app.models.game_room import GameRoom
 from app.models.user import User
 from app.base.user.base_user_repo import AbstractUserRepository
+from app.logger import log_system
 
 class AbstractRoomRepository:
     def __init__(self, db: AsyncSession, bot: Bot):
@@ -80,3 +81,24 @@ class AbstractRoomRepository:
             return this_room.players
         else:
             return None
+
+    async def get_room_members_id(self, room: GameRoom) -> List[int] | None:
+        get_room = select(GameRoom).where(GameRoom.id == room.id)
+        room_res = await self.db.execute(get_room)
+        this_room = room_res.scalar_one_or_none()
+        list_ids = []
+        if this_room is not None:
+            for i in range(len(this_room.players)):
+                list_ids.append(this_room.players[i].id)
+            return list_ids
+
+        return None
+
+    @log_system("INFO")
+    async def create_room(self, name: str, user_id: int) -> GameRoom:
+        new_room = GameRoom(name=name, owner_id=user_id)
+        new_room.invite_link = await self.create_invite_link(new_room.id)
+        self.db.add(new_room)
+        await self.db.commit()
+        await self.db.refresh(new_room)
+        return new_room
