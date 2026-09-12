@@ -11,6 +11,7 @@ class GameRoom(Base):
     __tablename__ = 'game_rooms'
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=False)
+    name: Mapped[str] = mapped_column(String(100), nullable=False)
     creator_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
     invite_link: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
     state: Mapped[str] = mapped_column(String(30), default="lobby")

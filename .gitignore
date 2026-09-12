@@ -2,3 +2,8 @@
 .venv
 .vscode
 poetry.lock
+*__pycache__
+*build
+app/mafia_engine.cpython-314-darwin.so
+py.typed
+mypy.ini

@@ -4,7 +4,6 @@ import datetime
 import os
 import inspect
 
-LOG_LVL_LIST = ["INFO", "DEBUG", "ERROR"]
 
 def log_system(level: Literal["INFO", "DEBUG", "ERROR"]):
     def first_wrapper(func):
