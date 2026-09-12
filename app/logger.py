@@ -1,11 +1,12 @@
 from functools import wraps
+from typing import Literal
 import datetime
 import os
 import inspect
 
 LOG_LVL_LIST = ["INFO", "DEBUG", "ERROR"]
 
-def log_system(level):
+def log_system(level: Literal["INFO", "DEBUG", "ERROR"]):
     if level not in LOG_LVL_LIST:
         level = "INFO"
     def first_wrapper(func):
