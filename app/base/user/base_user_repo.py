@@ -4,10 +4,12 @@ from typing import List
 
 from app.models.game_room import GameRoom
 from app.models.user import User
+from app import mafia_engine
 
 class AbstractUserRepository:
     def __init__(self, db: AsyncSession):
         self.db = db
+        self.mafia_engine = mafia_engine.MafiaLogic()
 
     async def get_user_by_id(self, id: int) -> User | None:
         get_user = select(User).where(User.id == id)
@@ -61,3 +63,50 @@ class AbstractUserRepository:
         user = await self.db.execute(get_user)
 
         return user.scalar_one_or_none()
+
+    async def update_game_status(self, user_id: int, role: str | None, is_alive: bool, room_id: int | None) -> None:
+        res = await self.db.execute(select(User).where(User.id == user_id))
+        user = res.scalar_one_or_none()
+        if user:
+            if role is not None:
+                user.role = role
+            user.is_alive = is_alive
+            user.room_id = room_id
+            await self.db.commit()
+
+    async def user_move(self, user_id: int, target_id: int | None) -> None:
+        res = await self.db.execute(select(User).where(User.id == user_id))
+        user = res.scalar_one_or_none()
+        
+        if not user:
+            return
+            
+        if not user.is_alive:
+            return 
+
+        role = user.role.lower() if user.role else ""
+        u_id_str = str(user_id)
+        t_id_str = str(target_id) if target_id else ""
+
+        match role:
+            case "mafia":
+                if target_id:
+                    await self.mafia_engine.vote_mafia(user_id, target_id)
+                    
+            case "doctor":
+                if target_id:
+                    await self.mafia_engine.vote_doctor(user_id, target_id)
+                    
+            case "innocent":
+                if target_id:
+                    await self.mafia_engine.vote_day(user_id, target_id)
+                    
+            case 'sheriff':
+                if target_id:
+                    await self.mafia_engine.vote_sheriff(user_id, target_id, "check")
+
+            case 'whore':
+                if target_id:
+                    target_user = await self.get_user_by_id(target_id)
+                    if target_user:
+                        await self.mafia_engine.vote_whore(user_id, target_id, target_user.username)

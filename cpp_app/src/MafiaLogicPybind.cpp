@@ -20,6 +20,8 @@ PYBIND11_MODULE(mafia_engine, m) {
         .def("vote_mafia", &MafiaLogic::vote_mafia)
         .def("vote_doctor", &MafiaLogic::vote_doctor)
         .def("vote_day", &MafiaLogic::vote_day)
+        .def("vote_sheriff", &MafiaLogic::vote_sheriff)
+        .def("vote_whore", &MafiaLogic::vote_whore)
         .def("resolve_night", &MafiaLogic::resolve_night)
         .def("resolve_day_voting", &MafiaLogic::resolve_day_voting)
         .def("check_victory", &MafiaLogic::check_victory)

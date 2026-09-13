@@ -19,6 +19,9 @@ class User(Base):
     banned: Mapped[bool] = mapped_column(Boolean, default=False)
     is_voted: Mapped[bool] = mapped_column(Boolean, default=False)
     is_admin: Mapped[bool] = mapped_column(Boolean, default=False)
+    role: Mapped[str] = mapped_column(String(50), default="innocent")
+    # innocent, mafia, doctor, sheriff, whore, serial_killer
+    is_alive: Mapped[bool] = mapped_column(Boolean, default=True)
 
     room_id: Mapped[Optional[int]] = mapped_column(ForeignKey('game_rooms.id'), nullable=True)
     room: Mapped["GameRoom"] = relationship(back_populates='players')

@@ -10,13 +10,17 @@ def log_system(level: Literal["INFO", "DEBUG", "ERROR"]):
         @wraps(func)
         def second_wrapper(*args, **kwargs):
             def_file = os.path.basename(inspect.getfile(func))
-            
+
             caller_frame = inspect.stack()[1]
             call_file = os.path.basename(caller_frame.filename)
 
-            print(f'[DEBUG]: func {func.__name__} in {def_file} was called in {call_file} at {datetime.datetime.now()}')
+            print(
+                f"[DEBUG]: func {func.__name__} in {def_file} was called in {call_file} at {datetime.datetime.now()}"
+            )
             if level in ["DEBUG", "INFO"]:
-                print(f'[{level}]: call "{func.__name__}" with args: {args}, kwargs: {kwargs}')
+                print(
+                    f'[{level}]: call "{func.__name__}" with args: {args}, kwargs: {kwargs}'
+                )
             try:
                 res = func(*args, **kwargs)
                 if level in ["DEBUG", "INFO"]:
@@ -30,4 +34,5 @@ def log_system(level: Literal["INFO", "DEBUG", "ERROR"]):
                 raise error
 
         return second_wrapper
+
     return first_wrapper
