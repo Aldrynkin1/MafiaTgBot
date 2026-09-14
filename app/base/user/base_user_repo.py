@@ -41,6 +41,25 @@ class AbstractUserRepository:
         user.banned = True
         await self.db.commit()
 
+    async def get_user_by_tg_id(self, tg_id: int) -> User | None:
+        query = select(User).where(User.tg_id == tg_id)
+        result = await self.db.execute(query)
+        return result.scalar_one_or_none()
+
+    async def update_user_role(self, user_id: int, role: str) -> None:
+        res = await self.db.execute(select(User).where(User.id == user_id))
+        user = res.scalar_one_or_none()
+        if user:
+            user.role = role
+            await self.db.commit()
+
+    async def set_user_alive(self, user_id: int, is_alive: bool) -> None:
+        res = await self.db.execute(select(User).where(User.id == user_id))
+        user = res.scalar_one_or_none()
+        if user:
+            user.is_alive = is_alive
+            await self.db.commit()
+
     async def get_all_users(self) -> List[int]:
         query = select(User.tg_id).where(User.banned == False)
         res = await self.db.execute(query)
@@ -78,35 +97,28 @@ class AbstractUserRepository:
         res = await self.db.execute(select(User).where(User.id == user_id))
         user = res.scalar_one_or_none()
         
-        if not user:
+        if not user or not target_id:
             return
             
         if not user.is_alive:
             return 
 
         role = user.role.lower() if user.role else ""
-        u_id_str = str(user_id)
-        t_id_str = str(target_id) if target_id else ""
 
         match role:
             case "mafia":
-                if target_id:
-                    await self.mafia_engine.vote_mafia(user_id, target_id)
+                await self.mafia_engine.vote_mafia(str(user_id), str(target_id))
                     
             case "doctor":
-                if target_id:
-                    await self.mafia_engine.vote_doctor(user_id, target_id)
+                await self.mafia_engine.vote_doctor(str(user_id), str(target_id))
                     
             case "innocent":
-                if target_id:
-                    await self.mafia_engine.vote_day(user_id, target_id)
+                await self.mafia_engine.vote_day(str(user_id), str(target_id))
                     
-            case 'sheriff':
-                if target_id:
-                    await self.mafia_engine.vote_sheriff(user_id, target_id, "check")
+            case "sheriff":
+                await self.mafia_engine.vote_sheriff(str(user_id), str(target_id), "check")
 
-            case 'whore':
-                if target_id:
-                    target_user = await self.get_user_by_id(target_id)
-                    if target_user:
-                        await self.mafia_engine.vote_whore(user_id, target_id, target_user.username)
+            case "whore":
+                target_user = await self.get_user_by_id(target_id)
+                if target_user:
+                    await self.mafia_engine.vote_whore(str(user_id), str(target_id), target_user.username or "unknown")
