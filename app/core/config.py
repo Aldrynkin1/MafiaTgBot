@@ -2,10 +2,11 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 from pydantic import Field
 
 class Settings(BaseSettings):
-    app_name: str = 'Anonimous Bot'
+    app_name: str = 'Mafia Bot'
     debug: bool = True
     database_url: str = Field(default=...)
-    bot_token: str = Field(default=...) 
+    bot_token: str = Field(default=...)
+    admin_user_id: int = Field(default=0)
     
     cors_origins: list = [
         'http://localhost:5173',

@@ -1,7 +1,7 @@
 from sqlalchemy import MetaData
 from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession, async_sessionmaker
 from sqlalchemy.ext.declarative import declarative_base
-from config import settings
+from app.core.config import settings
 
 naming_convention = {
     "ix": "ix_%(column_0_label)s",

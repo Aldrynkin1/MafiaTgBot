@@ -8,7 +8,7 @@ import inspect
 def log_system(level: Literal["INFO", "DEBUG", "ERROR"]):
     def first_wrapper(func):
         @wraps(func)
-        def second_wrapper(*args, **kwargs):
+        async def second_wrapper(*args, **kwargs):
             def_file = os.path.basename(inspect.getfile(func))
 
             caller_frame = inspect.stack()[1]
@@ -19,10 +19,10 @@ def log_system(level: Literal["INFO", "DEBUG", "ERROR"]):
             )
             if level in ["DEBUG", "INFO"]:
                 print(
-                    f'[{level}]: call "{func.__name__}" with args: {args}, kwargs: {kwargs}'
+                    f'[{level}]: call "{func.__name__}"'
                 )
             try:
-                res = func(*args, **kwargs)
+                res = await func(*args, **kwargs)
                 if level in ["DEBUG", "INFO"]:
                     print(f"[INFO] '{func.__name__}' was successful")
                 return res
