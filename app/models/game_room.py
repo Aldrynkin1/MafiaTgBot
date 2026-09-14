@@ -10,7 +10,7 @@ if TYPE_CHECKING:
 class GameRoom(Base):
     __tablename__ = 'game_rooms'
 
-    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=False)
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
     name: Mapped[str] = mapped_column(String(100), nullable=False)
     creator_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
     invite_link: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
