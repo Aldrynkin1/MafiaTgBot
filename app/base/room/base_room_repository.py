@@ -29,7 +29,7 @@ class AbstractRoomRepository:
         bot_info = await self.bot.get_me()
         bot_username = bot_info.username
 
-        invite_link = f'https://t.me{bot_username}?start=room_{room_id}'
+        invite_link = f'https://t.me/{bot_username}?start=room_{room_id}'
 
         return invite_link if invite_link is not None else None
 
