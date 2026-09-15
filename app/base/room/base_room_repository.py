@@ -1,8 +1,8 @@
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
+from sqlalchemy.orm import selectinload
 from typing import List
 from aiogram import Bot
-from aiogram.exceptions import TelegramAPIError
 
 from app.models.game_room import GameRoom
 from app.models.user import User
@@ -18,7 +18,7 @@ class AbstractRoomRepository:
         self.game_engine = mafia_engine.MafiaLogic()
 
     async def get_all_room_members(self, room_id: int) -> List[User] | None:
-        get_room = select(GameRoom).where(GameRoom.id == room_id)
+        get_room = select(GameRoom).where(GameRoom.id == room_id).options(selectinload(GameRoom.players))
         result = await self.db.execute(get_room)
         room = result.scalar_one_or_none()
         if room is None:
@@ -44,7 +44,7 @@ class AbstractRoomRepository:
         return None
 
     async def get_room_by_id(self, room_id: int) -> GameRoom | None:
-        get_room = select(GameRoom).where(GameRoom.id == room_id)
+        get_room = select(GameRoom).where(GameRoom.id == room_id).options(selectinload(GameRoom.players))
         room_res = await self.db.execute(get_room)
         room = room_res.scalar_one_or_none()
 
@@ -64,24 +64,24 @@ class AbstractRoomRepository:
         return None
 
     async def get_room_by_invite_link(self, invite_link: str) -> GameRoom | None:
-        get_room = select(GameRoom).where(GameRoom.invite_link == invite_link)
+        get_room = select(GameRoom).where(GameRoom.invite_link == invite_link).options(selectinload(GameRoom.invite_link))
         room_res = await self.db.execute(get_room)
         return room_res.scalar_one_or_none()
 
     async def kick_user_from_room(self, user: User, room: GameRoom) -> List[User] | None:
-        get_room = select(GameRoom).where(GameRoom.id == room.id)
+        get_room = select(GameRoom).where(GameRoom.id == room.id).options(selectinload(GameRoom.players))
         room_res = await self.db.execute(get_room)
         this_room = room_res.scalar_one_or_none()
         if this_room is not None:
-            this_room.players.remove(user)
+            this_room.players = [p for p in this_room.players if p.id != user.id]
             await self.db.commit()
-            await self.db.refresh(this_room)
+            await self.db.refresh(this_room, attribute_names=['players'])
             return this_room.players
         else:
             return None
 
     async def get_room_members_id(self, room: GameRoom) -> List[int] | None:
-        get_room = select(GameRoom).where(GameRoom.id == room.id)
+        get_room = select(GameRoom).where(GameRoom.id == room.id).options(selectinload(GameRoom.players))
         room_res = await self.db.execute(get_room)
         this_room = room_res.scalar_one_or_none()
         list_ids = []
