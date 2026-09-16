@@ -107,18 +107,18 @@ class AbstractUserRepository:
 
         match role:
             case "mafia":
-                await self.mafia_engine.vote_mafia(str(user_id), str(target_id))
+                self.mafia_engine.vote_mafia(str(user_id), str(target_id)) #type: ignore
                     
             case "doctor":
-                await self.mafia_engine.vote_doctor(str(user_id), str(target_id))
+                self.mafia_engine.vote_doctor(str(user_id), str(target_id)) #type: ignore
                     
             case "innocent":
-                await self.mafia_engine.vote_day(str(user_id), str(target_id))
+                self.mafia_engine.vote_day(str(user_id), str(target_id)) #type: ignore
                     
             case "sheriff":
-                await self.mafia_engine.vote_sheriff(str(user_id), str(target_id), "check")
+                self.mafia_engine.vote_sheriff(str(user_id), str(target_id), "check") #type: ignore
 
             case "whore":
                 target_user = await self.get_user_by_id(target_id)
                 if target_user:
-                    await self.mafia_engine.vote_whore(str(user_id), str(target_id), target_user.username or "unknown")
+                    self.mafia_engine.vote_whore(str(user_id), str(target_id), target_user.username or "unknown") #type: ignore
