@@ -7,3 +7,7 @@ poetry.lock
 app/mafia_engine.cpython-314-darwin.so
 py.typed
 mypy.ini
+.env
+.env.example
+alembic
+alembic.ini
