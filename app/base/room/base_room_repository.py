@@ -39,7 +39,7 @@ class AbstractRoomRepository:
         room = room_res.scalar_one_or_none()
         
         if room is not None:
-            return len(room.players)
+            return len(room.players) + 1
 
         return None
 
@@ -64,7 +64,7 @@ class AbstractRoomRepository:
         return None
 
     async def get_room_by_invite_link(self, invite_link: str) -> GameRoom | None:
-        get_room = select(GameRoom).where(GameRoom.invite_link == invite_link).options(selectinload(GameRoom.invite_link))
+        get_room = select(GameRoom).where(GameRoom.invite_link == invite_link).options(selectinload(GameRoom.players))
         room_res = await self.db.execute(get_room)
         return room_res.scalar_one_or_none()
 
@@ -139,14 +139,21 @@ class AbstractRoomRepository:
         return 0
 
     async def resolve_night_phase(self, room_id: int) -> str:
-        return await self.game_engine.resolve_night()
+        return self.game_engine.resolve_night() # type: ignore
 
     async def resolve_day_phase(self, room_id: int) -> str:
-        return await self.game_engine.resolve_day_voting()
+        return self.game_engine.resolve_day_voting() # type: ignore
 
     async def check_win_condition(self, room_id: int) -> str:
-        return await self.game_engine.check_victory()
+        return self.game_engine.check_victory() # type: ignore
 
     async def get_game_players_status(self, room_id: int):
-        return await self.game_engine.get_players_status()
-        
+        return self.game_engine.get_players_status() # type: ignore
+
+    async def get_all_rooms(self) -> List[GameRoom] | None:
+        get_rooms = select(GameRoom)
+        rooms = await self.db.execute(get_rooms)
+        if rooms is not None:
+            return list(rooms.scalars().all())
+
+        return None
