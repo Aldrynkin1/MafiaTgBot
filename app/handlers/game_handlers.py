@@ -1,3 +1,4 @@
+import asyncio
 from typing import Dict, Any, cast
 from aiogram.types import Message
 from aiogram import Router, Bot, F
@@ -5,11 +6,16 @@ from aiogram.filters import Command
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
 from sqlalchemy.ext.asyncio import AsyncSession
+import os
+from dotenv import load_dotenv
+load_dotenv()
 
 from app.base.user.base_user_repo import AbstractUserRepository
 from app.base.room.base_room_repository import AbstractRoomRepository
 from app.models.game_room import GameRoom
 from app.logger import log_system
+from app.core.database import get_db
+from app.core.config import Settings
 
 class GameStates(StatesGroup):
     waiting_for_room = State()
@@ -333,6 +339,8 @@ async def start_game_handler(message: Message, db: AsyncSession, state: FSMConte
     await message.answer("Игра началась! Ночь...")
     await state.set_state(GameStates.night_phase)
 
+    asyncio.create_task(execute(room.id))
+
 @router.message(Command('night_actions'))
 @log_system("INFO")
 async def night_actions_handler(message: Message, db: AsyncSession, state: FSMContext):
@@ -528,4 +536,72 @@ async def get_all_rooms(message: Message, db: AsyncSession, bot: Bot):
 
     return await message.answer(response)
 
-__all__ = ['router']
+async def tick_day_phase(room_id: int, room_repo: AbstractRoomRepository, db, bot: Bot) -> bool:
+    await asyncio.sleep(60)
+    
+    room = await room_repo.get_room_by_id(room_id)
+    if not room or room.state != "running":
+        return True
+        
+    expelled = room_repo.resolve_day_phase(room.id) 
+    if expelled:
+        expelled_player = next((p for p in room.players if str(p.id) == expelled), None)
+        if expelled_player:
+            expelled_player.is_alive = False
+            await db.commit()
+            
+            for p in room.players:
+                try: 
+                    await bot.send_message(p.tg_id, f"{expelled_player.name} изгнан")
+                except: 
+                    pass
+                
+    victory = await room_repo.check_win_condition(room.id)
+    if victory != "In Progress":
+        result_text = {"Mafia": "Mafia won!", "Innocents": "Innocents won!"}
+        message_text = f"\nИгра окончена!\n{result_text.get(victory, 'Game ended')}"
+        for p in room.players:
+            try: 
+                await bot.send_message(p.tg_id, message_text)
+            except: 
+                pass
+        return True
+        
+    return False
+
+async def tick_night_phase(room_id: int, room_repo: AbstractRoomRepository, bot: Bot) -> bool:
+    await asyncio.sleep(30)
+    
+    room = await room_repo.get_room_by_id(room_id)
+    if not room or room.state != "running":
+        return True
+        
+    alive_players = [p for p in room.players if p.is_alive]
+    players_text = "\n".join([f"{i+1}. {p.name}" for i, p in enumerate(alive_players)])
+    
+    for p in room.players:
+        try: 
+            await bot.send_message(p.tg_id, f"Начинается ночь. Живые игроки:\n{players_text}")
+        except: 
+            pass
+        
+    await asyncio.sleep(15)
+    return False
+
+async def execute(room_id: int):
+    bot = Bot(token=Settings.bot_token)
+    
+    async for db in get_db():
+        room_repo = AbstractRoomRepository(db, bot)
+        
+        while True:
+            if await tick_day_phase(room_id, room_repo, db, bot):
+                break
+                
+            if await tick_night_phase(room_id, room_repo, bot):
+                break
+                
+        await db.close()
+        break
+        
+    await bot.session.close()
