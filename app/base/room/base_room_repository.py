@@ -138,16 +138,16 @@ class AbstractRoomRepository:
             return len(room.players)
         return 0
 
-    async def resolve_night_phase(self, room_id: int) -> str:
+    def resolve_night_phase(self, room_id: int) -> str:
         return self.game_engine.resolve_night() # type: ignore
 
-    async def resolve_day_phase(self, room_id: int) -> str:
+    def resolve_day_phase(self, room_id: int) -> str:
         return self.game_engine.resolve_day_voting() # type: ignore
 
-    async def check_win_condition(self, room_id: int) -> str:
+    def check_win_condition(self, room_id: int) -> str:
         return self.game_engine.check_victory() # type: ignore
 
-    async def get_game_players_status(self, room_id: int):
+    def get_game_players_status(self, room_id: int):
         return self.game_engine.get_players_status() # type: ignore
 
     async def get_all_rooms(self) -> List[GameRoom] | None:
