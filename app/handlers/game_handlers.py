@@ -15,7 +15,7 @@ from app.base.room.base_room_repository import AbstractRoomRepository
 from app.models.game_room import GameRoom
 from app.logger import log_system
 from app.core.database import get_db
-from app.core.config import Settings
+from app.core.config import settings
 
 class GameStates(StatesGroup):
     waiting_for_room = State()
@@ -335,8 +335,11 @@ async def start_game_handler(message: Message, db: AsyncSession, state: FSMConte
                 f"Игра начинается с ночи...",
                 parse_mode="HTML"
             )
-    
+
+    list_players_names = [player.name for player in players]
+
     await message.answer("Игра началась! Ночь...")
+    await message.answer(f"Выбери за кого проголосуешь.\n\n {list_players_names}")
     await state.set_state(GameStates.night_phase)
 
     asyncio.create_task(execute(room.id))
@@ -460,7 +463,7 @@ async def end_day_handler(message: Message, db: AsyncSession, bot: Bot):
                 except:
                     pass
     
-    victory = await room_repo.check_win_condition(room.id)
+    victory = room_repo.check_win_condition(room.id)
     
     if victory != "In Progress":
         await end_game(room.id, victory, bot, room.players)
@@ -556,7 +559,7 @@ async def tick_day_phase(room_id: int, room_repo: AbstractRoomRepository, db, bo
                 except: 
                     pass
                 
-    victory = await room_repo.check_win_condition(room.id)
+    victory = room_repo.check_win_condition(room.id)
     if victory != "In Progress":
         result_text = {"Mafia": "Mafia won!", "Innocents": "Innocents won!"}
         message_text = f"\nИгра окончена!\n{result_text.get(victory, 'Game ended')}"
@@ -589,7 +592,7 @@ async def tick_night_phase(room_id: int, room_repo: AbstractRoomRepository, bot:
     return False
 
 async def execute(room_id: int):
-    bot = Bot(token=Settings.bot_token)
+    bot = Bot(token=settings.bot_token)
     
     async for db in get_db():
         room_repo = AbstractRoomRepository(db, bot)
